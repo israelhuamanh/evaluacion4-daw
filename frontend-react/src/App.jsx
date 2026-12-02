@@ -1037,7 +1037,7 @@ export default function App() {
 
           {activeView === 'monitoreo' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div className="kpi-grid">
+              <div className="kpi-row">
                 {[
                   { key: 'gateway', name: 'api-gateway (:8080)', desc: 'Spring Cloud Gateway' },
                   { key: 'cliente', name: 'cliente-service (:8081)', desc: 'MySQL bd_cliente' },
@@ -1047,7 +1047,7 @@ export default function App() {
                   const st = healthMap[svc.key] || 'UNKNOWN';
                   const isUp = st === 'UP';
                   return (
-                    <div key={svc.key} className="kpi-card">
+                    <div key={svc.key} className="kpi-box" style={{ flexDirection: "column", gap: "6px" }}>
                       <div className="kpi-label">{svc.name}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
                         <span
