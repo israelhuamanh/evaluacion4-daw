@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: equipo-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jpa:
+    open-in-view: false
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 2500
+            readTimeout: 3500
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      clienteServiceCB:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 4
+        minimumNumberOfCalls: 2
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        ignoreExceptions:
+          - com.tecsup.mantenimiento.equipo.exception.InvalidReferenceException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,circuitbreakers,circuitbreakerevents
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

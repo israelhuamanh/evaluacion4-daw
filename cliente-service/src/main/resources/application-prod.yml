@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:${CLIENTE_PORT:8081}}
+
+spring:
+  datasource:
+    url: ${CLIENTE_DB_URL}
+    username: ${CLIENTE_DB_USER}
+    password: ${CLIENTE_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: false
+
+eureka:
+  instance:
+    hostname: ${RAILWAY_PRIVATE_DOMAIN:localhost}
+    prefer-ip-address: ${EUREKA_PREFER_IP:false}
+    non-secure-port: ${PORT:${CLIENTE_PORT:8081}}
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE}

@@ -1,0 +1,39 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'eureka-server'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['eureka-server:8761']
+        labels:
+          service: 'eureka-server'
+
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels:
+          service: 'api-gateway'
+
+  - job_name: 'cliente-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['cliente-service:8081']
+        labels:
+          service: 'cliente-service'
+
+  - job_name: 'equipo-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['equipo-service:8082']
+        labels:
+          service: 'equipo-service'
+
+  - job_name: 'orden-servicio-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['orden-servicio-service:8083']
+        labels:
+          service: 'orden-servicio-service'

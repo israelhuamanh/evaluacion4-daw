@@ -1,0 +1,70 @@
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "*"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          routes:
+            - id: cliente-service
+              uri: lb://cliente-service
+              predicates:
+                - Path=/api/clientes,/api/clientes/**
+            - id: equipo-service
+              uri: lb://equipo-service
+              predicates:
+                - Path=/api/equipos,/api/equipos/**
+            - id: orden-servicio-service
+              uri: lb://orden-servicio-service
+              predicates:
+                - Path=/api/ordenes,/api/ordenes/**
+            - id: monitor-clientes
+              uri: lb://cliente-service
+              predicates:
+                - Path=/monitor/clientes/**
+              filters:
+                - RewritePath=/monitor/clientes/(?<segment>.*), /actuator/${segment}
+            - id: monitor-equipos
+              uri: lb://equipo-service
+              predicates:
+                - Path=/monitor/equipos/**
+              filters:
+                - RewritePath=/monitor/equipos/(?<segment>.*), /actuator/${segment}
+            - id: monitor-ordenes
+              uri: lb://orden-servicio-service
+              predicates:
+                - Path=/monitor/ordenes/**
+              filters:
+                - RewritePath=/monitor/ordenes/(?<segment>.*), /actuator/${segment}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}

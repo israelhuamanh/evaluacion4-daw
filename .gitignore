@@ -1,0 +1,29 @@
+# Compilacion Maven y Frontend
+**/target/
+!**/.mvn/wrapper/maven-wrapper.jar
+**/node_modules/
+**/dist/
+
+# Archivos de entorno y secretos
+.env
+*.env.local
+application-secret*.yml
+
+# Logs de ejecucion
+*.log
+logs/
+
+# IDEs (IntelliJ IDEA, Eclipse, VS Code, NetBeans)
+.idea/
+*.iws
+*.iml
+*.ipr
+.project
+.classpath
+.settings/
+.vscode/
+nbproject/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

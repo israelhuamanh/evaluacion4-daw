@@ -1,0 +1,211 @@
+{
+  "info": {
+    "name": "Evaluacion 04 - Mantenimiento de Equipos (Eureka + Gateway + OpenFeign + Resilience4j + Actuator + Prometheus)",
+    "description": "Coleccion oficial de pruebas funcionales para la Evaluacion N. 04 - Desarrollo de Aplicaciones Web (Huaman Huaman Israel Angel).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "eurekaUrl", "value": "http://localhost:8761" }
+  ],
+  "item": [
+    {
+      "name": "1. Clientes (via API Gateway)",
+      "item": [
+        {
+          "name": "Crear Cliente (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Torres\",\n  \"telefono\": \"999888777\",\n  \"email\": \"ana@example.com\"\n}"
+            },
+            "url": "{{gatewayUrl}}/api/clientes"
+          }
+        },
+        {
+          "name": "Listar Clientes (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/clientes"
+          }
+        },
+        {
+          "name": "Obtener Cliente por ID (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/clientes/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Equipos + OpenFeign hacia cliente-service",
+      "item": [
+        {
+          "name": "Registrar Equipo validando Cliente por OpenFeign (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"EQ-2026-01\",\n  \"tipo\": \"Laptop\",\n  \"marca\": \"Lenovo\",\n  \"modelo\": \"ThinkPad T14\",\n  \"idCliente\": 1\n}"
+            },
+            "url": "{{gatewayUrl}}/api/equipos"
+          }
+        },
+        {
+          "name": "Consultar Equipo + Datos de Cliente via OpenFeign (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/equipos/1/detalle"
+          }
+        },
+        {
+          "name": "Listar Equipos (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/equipos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ordenes de Servicio + OpenFeign hacia equipo-service",
+      "item": [
+        {
+          "name": "Crear Orden validando Equipo por OpenFeign (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idEquipo\": 1,\n  \"fechaIngreso\": \"2026-12-02T10:00:00\",\n  \"descripcion\": \"Mantenimiento preventivo y cambio de pasta termica\",\n  \"costoEstimado\": 150.00\n}"
+            },
+            "url": "{{gatewayUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "Consultar Orden + Datos de Equipo via OpenFeign (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/ordenes/1/detalle"
+          }
+        },
+        {
+          "name": "Actualizar Estado de Orden a EN_REPARACION (200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"EN_REPARACION\"\n}"
+            },
+            "url": "{{gatewayUrl}}/api/ordenes/1/estado"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Tolerancia a Fallos - Resilience4j (Circuit Breaker y Fallback)",
+      "item": [
+        {
+          "name": "Probar Fallback al consultar Orden con equipo-service detenido",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/ordenes/1/detalle"
+          }
+        },
+        {
+          "name": "Probar Fallback al crear Orden con equipo-service detenido",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idEquipo\": 1,\n  \"fechaIngreso\": \"2026-12-02T11:30:00\",\n  \"descripcion\": \"Orden registrada en modo contingencia Fallback\",\n  \"costoEstimado\": 120.00\n}"
+            },
+            "url": "{{gatewayUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "Estado de Circuit Breakers en orden-servicio-service",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/monitor/ordenes/circuitbreakers"
+          }
+        },
+        {
+          "name": "Estado de Circuit Breakers en equipo-service",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/monitor/equipos/circuitbreakers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Observabilidad - Spring Boot Actuator y Prometheus",
+      "item": [
+        {
+          "name": "Actuator Health - API Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "Actuator Health - orden-servicio-service",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/monitor/ordenes/health"
+          }
+        },
+        {
+          "name": "Metricas Prometheus - API Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/prometheus"
+          }
+        },
+        {
+          "name": "Metricas Prometheus - orden-servicio-service (incluye Resilience4j)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/monitor/ordenes/prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Validaciones y Manejo de Errores (400, 404, 409)",
+      "item": [
+        {
+          "name": "Error 404 - Registrar Orden con Equipo Inexistente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idEquipo\": 99999,\n  \"descripcion\": \"Prueba equipo inexistente\",\n  \"costoEstimado\": 100.00\n}"
+            },
+            "url": "{{gatewayUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "Error 400 - Estado Invalido en Orden",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CANCELADO\"\n}"
+            },
+            "url": "{{gatewayUrl}}/api/ordenes/1/estado"
+          }
+        }
+      ]
+    }
+  ]
+}

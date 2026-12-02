@@ -1,0 +1,125 @@
+services:
+  mysql-db:
+    image: mysql:8.4
+    container_name: eval04-mysql
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./database/01_create_databases.sql:/docker-entrypoint-initdb.d/01_create_databases.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: eval04-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8761
+      RAILWAY_PRIVATE_DOMAIN: eureka-server
+      EUREKA_DEFAULT_ZONE: http://eureka-server:8761/eureka/
+
+  cliente-service:
+    build: ./cliente-service
+    container_name: eval04-cliente
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8081
+      RAILWAY_PRIVATE_DOMAIN: cliente-service
+      CLIENTE_DB_URL: jdbc:mysql://mysql-db:3306/bd_cliente?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      CLIENTE_DB_USER: root
+      CLIENTE_DB_PASSWORD: ""
+      EUREKA_DEFAULT_ZONE: http://eureka-server:8761/eureka/
+
+  equipo-service:
+    build: ./equipo-service
+    container_name: eval04-equipo
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8082
+      RAILWAY_PRIVATE_DOMAIN: equipo-service
+      EQUIPO_DB_URL: jdbc:mysql://mysql-db:3306/bd_equipo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      EQUIPO_DB_USER: root
+      EQUIPO_DB_PASSWORD: ""
+      EUREKA_DEFAULT_ZONE: http://eureka-server:8761/eureka/
+
+  orden-servicio-service:
+    build: ./orden-servicio-service
+    container_name: eval04-orden
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8083
+      RAILWAY_PRIVATE_DOMAIN: orden-servicio-service
+      ORDEN_DB_URL: jdbc:mysql://mysql-db:3306/bd_orden_servicio?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      ORDEN_DB_USER: root
+      ORDEN_DB_PASSWORD: ""
+      EUREKA_DEFAULT_ZONE: http://eureka-server:8761/eureka/
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: eval04-gateway
+    depends_on:
+      - eureka-server
+      - cliente-service
+      - equipo-service
+      - orden-servicio-service
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8080
+      RAILWAY_PRIVATE_DOMAIN: api-gateway
+      EUREKA_DEFAULT_ZONE: http://eureka-server:8761/eureka/
+
+  prometheus:
+    build: ./monitoring/prometheus
+    container_name: eval04-prometheus
+    depends_on:
+      - api-gateway
+    ports:
+      - "9090:9090"
+    environment:
+      PORT: 9090
+      EUREKA_TARGET: eureka-server:8761
+      GATEWAY_TARGET: api-gateway:8080
+      CLIENTE_TARGET: cliente-service:8081
+      EQUIPO_TARGET: equipo-service:8082
+      ORDEN_TARGET: orden-servicio-service:8083
+
+  grafana:
+    build: ./monitoring/grafana
+    container_name: eval04-grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      PROMETHEUS_URL: http://prometheus:9090
